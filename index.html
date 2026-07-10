@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Class Scheduling System · SMIS</title>
+  <!-- Google Fonts + Font Awesome + Chart.js + SweetAlert2 -->
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <style>
+    * { margin:0; padding:0; box-sizing:border-box; font-family:'Poppins',sans-serif; }
+    body { background:#f5f7fc; display:flex; justify-content:center; align-items:center; min-height:100vh; }
+    /* main app container – desktop 1920x1080 optimized */
+    #app { width:100%; max-width:1920px; height:100vh; background:#f5f7fc; display:flex; overflow:hidden; box-shadow:0 20px 60px rgba(0,0,0,0.08); position:relative; }
+    /* SIDEBAR */
+    .sidebar { width:80px; background:#0b1a33; color:#e0e9f5; display:flex; flex-direction:column; align-items:center; padding:24px 0; transition:0.3s; flex-shrink:0; overflow:hidden; }
+    .sidebar:hover { width:240px; align-items:flex-start; padding-left:20px; }
+    .sidebar .logo { font-size:22px; font-weight:700; color:#fff; margin-bottom:32px; display:flex; align-items:center; gap:8px; white-space:nowrap; }
+    .sidebar .logo i { color:#38bdf8; }
+    .sidebar .nav-item { width:100%; padding:14px 20px; margin:2px 0; border-radius:12px; display:flex; align-items:center; gap:16px; cursor:pointer; transition:0.2s; color:#b0c7e0; white-space:nowrap; font-size:14px; font-weight:500; }
+    .sidebar .nav-item i { font-size:20px; width:24px; text-align:center; color:#6b8fc4; }
+    .sidebar .nav-item:hover, .sidebar .nav-item.active { background:#1e3a8a; color:#fff; }
+    .sidebar .nav-item:hover i, .sidebar .nav-item.active i { color:#38bdf8; }
+    .sidebar .nav-item span { opacity:0; transition:0.2s; }
+    .sidebar:hover .nav-item span { opacity:1; }
+    .sidebar .bottom { margin-top:auto; }
+    /* MAIN CONTENT */
+    .main { flex:1; display:flex; flex-direction:column; overflow:hidden; background:#f5f7fc; }
+    .topbar { background:#fff; padding:16px 32px; display:flex; justify-content:space-between; align-items:center; box-shadow:0 2px 8px rgba(0,0,0,0.02); }
+    .topbar h2 { font-size:20px; font-weight:600; color:#1e3a8a; }
+    .topbar .user { display:flex; align-items:center; gap:16px; }
+    .topbar .user i { font-size:22px; color:#1e3a8a; cursor:pointer; }
+    .page { padding:24px 32px; overflow-y:auto; flex:1; }
+    /* cards & glass */
+    .card { background:#fff; border-radius:15px; padding:20px 24px; box-shadow:0 8px 20px rgba(0,0,0,0.02); margin-bottom:20px; transition:0.2s; }
+    .card-glass { background:rgba(255,255,255,0.6); backdrop-filter:blur(8px); border:1px solid rgba(255,255,255,0.4); }
+    .grid-4 { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:20px; }
+    .stat-card { background:#fff; border-radius:15px; padding:18px 20px; box-shadow:0 4px 12px rgba(0,0,0,0.02); display:flex; align-items:center; gap:14px; border-left:4px solid #38bdf8; }
+    .stat-card .icon { background:#e6f0ff; border-radius:12px; padding:10px; color:#1e3a8a; }
+    .stat-card .info h4 { font-size:14px; color:#6b7a8f; font-weight:500; }
+    .stat-card .info h2 { font-size:26px; font-weight:700; color:#1e3a8a; }
+    /* table */
+    .table-wrap { overflow-x:auto; }
+    table { width:100%; border-collapse:collapse; font-size:14px; }
+    th { text-align:left; padding:12px 8px; color:#334e68; font-weight:600; border-bottom:2px solid #e9edf4; }
+    td { padding:10px 8px; border-bottom:1px solid #edf1f7; }
+    .badge { background:#e6f0ff; color:#1e3a8a; padding:4px 12px; border-radius:40px; font-size:12px; font-weight:600; }
+    .btn { background:#1e3a8a; border:none; padding:8px 18px; border-radius:40px; color:#fff; font-weight:500; font-size:13px; cursor:pointer; transition:0.2s; display:inline-flex; align-items:center; gap:8px; box-shadow:0 2px 6px rgba(30,58,138,0.2); }
+    .btn-outline { background:transparent; border:1.5px solid #1e3a8a; color:#1e3a8a; }
+    .btn-sm { padding:4px 12px; font-size:12px; }
+    .btn-danger { background:#b91c1c; }
+    .btn-success { background:#0b7e4b; }
+    .btn i { font-size:14px; }
+    .flex { display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+    .flex-between { display:flex; justify-content:space-between; align-items:center; }
+    .mt-2 { margin-top:16px; }
+    .mb-2 { margin-bottom:16px; }
+    .text-muted { color:#6b7a8f; }
+    /* login / signup page (full overlay) */
+    .auth-page { position:fixed; inset:0; background:rgba(30,58,138,0.7); backdrop-filter:blur(12px); display:flex; justify-content:center; align-items:center; z-index:1000; }
+    .auth-card { background:#fff; border-radius:30px; padding:40px 48px; width:440px; max-width:94%; box-shadow:0 30px 80px rgba(0,0,0,0.3); }
+    .auth-card h2 { font-size:28px; font-weight:700; color:#1e3a8a; }
+    .auth-card .sub { color:#6b7a8f; font-size:14px; margin-bottom:24px; }
+    .auth-card input { width:100%; padding:14px 18px; border:1.5px solid #dce2ec; border-radius:40px; font-size:14px; margin-bottom:16px; outline:none; transition:0.2s; }
+    .auth-card input:focus { border-color:#1e3a8a; box-shadow:0 0 0 3px rgba(30,58,138,0.1); }
+    .auth-card .btn { width:100%; justify-content:center; padding:14px; font-size:16px; }
+    .auth-card .link { color:#1e3a8a; font-weight:600; cursor:pointer; }
+    /* hide/show screens */
+    .screen { display:none; }
+    .screen.active { display:block; }
+    .sidebar .nav-item.active { background:#1e3a8a; color:#fff; }
+    /* responsiveness */
+    @media(max-width:1200px){ .sidebar { width:60px; } .sidebar:hover { width:200px; } }
+    .chart-container { height:200px; }
+    .glass-card { background:rgba(255,255,255,0.7); backdrop-filter:blur(4px); border-radius:20px; }
+  </style>
+</head>
+<body>
+<div id="app">
+  <!-- SIDEBAR -->
+  <div class="sidebar" id="sidebar">
+    <div class="logo"><i class="fas fa-calendar-alt"></i><span>ClassSched</span></div>
+    <div class="nav-item active" data-page="dashboard"><i class="fas fa-chart-pie"></i><span>Dashboard</span></div>
+    <div class="nav-item" data-page="students"><i class="fas fa-user-graduate"></i><span>Students</span></div>
+    <div class="nav-item" data-page="instructors"><i class="fas fa-chalkboard-teacher"></i><span>Instructors</span></div>
+    <div class="nav-item" data-page="subjects"><i class="fas fa-book"></i><span>Subjects</span></div>
+    <div class="nav-item" data-page="classrooms"><i class="fas fa-door-open"></i><span>Classrooms</span></div>
+    <div class="nav-item" data-page="schedules"><i class="fas fa-clock"></i><span>Schedules</span></div>
+    <div class="nav-item" data-page="conflicts"><i class="fas fa-exclamation-triangle"></i><span>Conflicts</span></div>
+    <div class="nav-item" data-page="reports"><i class="fas fa-file-alt"></i><span>Reports</span></div>
+    <div class="nav-item" data-page="users"><i class="fas fa-users-cog"></i><span>Users</span></div>
+    <div class="nav-item" data-page="profile"><i class="fas fa-user-circle"></i><span>Profile</span></div>
+    <div class="nav-item bottom" id="logoutBtn"><i class="fas fa-sign-out-alt"></i><span>Logout</span></div>
+  </div>
+  <!-- MAIN -->
+  <div class="main">
+    <div class="topbar">
+      <h2 id="pageTitle">Dashboard</h2>
+      <div class="user"><i class="fas fa-bell"></i><i class="fas fa-user-circle" style="font-size:28px;"></i></div>
+    </div>
+    <div class="page" id="pageContainer">
+      <!-- screens injected via js -->
+    </div>
+  </div>
+</div>
+<!-- AUTH OVERLAY (login/signup) -->
+<div class="auth-page" id="authPage">
+  <div class="auth-card" id="authCard">
+    <div id="loginForm">
+      <h2>Welcome back</h2>
+      <div class="sub">Sign in to Class Scheduling System</div>
+      <input type="text" id="loginUser" placeholder="Username" value="admin">
+      <input type="password" id="loginPass" placeholder="Password" value="admin123">
+      <div class="flex" style="justify-content:space-between;margin-bottom:16px;">
+        <label><input type="checkbox" checked> Remember me</label>
+        <span class="link" onclick="alert('Reset link sent')">Forgot?</span>
+      </div>
+      <button class="btn" onclick="handleLogin()"><i class="fas fa-sign-in-alt"></i> Login</button>
+      <div style="text-align:center;margin-top:16px;">Don't have an account? <span class="link" onclick="showSignup()">Sign up</span></div>
+    </div>
+    <div id="signupForm" style="display:none;">
+      <h2>Create account</h2>
+      <div class="sub">Join as Administrator or Faculty</div>
+      <input type="text" id="signupName" placeholder="Full Name">
+      <input type="text" id="signupUser" placeholder="Username">
+      <input type="email" id="signupEmail" placeholder="Email">
+      <input type="text" id="signupPhone" placeholder="Phone">
+      <input type="password" id="signupPass" placeholder="Password">
+      <input type="password" id="signupConfirm" placeholder="Confirm Password">
+      <select id="signupRole" style="width:100%;padding:14px;border-radius:40px;border:1.5px solid #dce2ec;margin-bottom:16px;">
+        <option value="Administrator">Administrator</option>
+        <option value="Faculty">Faculty</option>
+      </select>
+      <button class="btn" onclick="handleSignup()"><i class="fas fa-user-plus"></i> Sign up</button>
+      <div style="text-align:center;margin-top:12px;">Already have an account? <span class="link" onclick="showLogin()">Login</span></div>
+    </div>
+  </div>
+</div>
+<script>
+// ============================================================
+// DATA STORE (localStorage)
+// ============================================================
+const DB = {
+  get(key, def=[]){ const d=localStorage.getItem('css_'+key); return d?JSON.parse(d):def; },
+  set(key,val){ localStorage.setItem('css_'+key, JSON.stringify(val)); },
+  // preload sample data if empty
+  init(){
+    if(!localStorage.getItem('css_users')){
+      const users=[{id:1,username:'admin',password:'admin123',role:'Administrator',name:'Admin'}];
+      this.set('users',users);
+    }
+    if(!localStorage.getItem('css_students')) this.set('students', [
+      {id:'S001',name:'Maria Santos',course:'BSIT',year:3,section:'A',email:'maria@edu.ph',phone:'09123456789',status:'Active'},
+      {id:'S002',name:'John Reyes',course:'BSCS',year:2,section:'B',email:'john@edu.ph',phone:'09123456788',status:'Active'},
+    ]);
+    if(!localStorage.getItem('css_instructors')) this.set('instructors', [
+      {id:'I001',name:'Dr. Anna Cruz',dept:'Computer Science',specialization:'AI',email:'anna@edu.ph',phone:'09123456787',status:'Active'},
+      {id:'I002',name:'Prof. Mike Tan',dept:'Engineering',specialization:'Mechanics',email:'mike@edu.ph',phone:'09123456786',status:'Active'},
+    ]);
+    if(!localStorage.getItem('css_subjects')) this.set('subjects', [
+      {code:'CS101',name:'Programming 1',units:3,dept:'CS',year:1,semester:1,desc:'Intro to programming'},
+      {code:'CS102',name:'Data Structures',units:3,dept:'CS',year:2,semester:1,desc:'Data structures and algorithms'},
+    ]);
+    if(!localStorage.getItem('css_classrooms')) this.set('classrooms', [
+      {number:'R101',building:'Main',capacity:40,type:'Lecture',availability:'Available'},
+      {number:'R102',building:'Main',capacity:30,type:'Lab',availability:'Available'},
+    ]);
+    if(!localStorage.getItem('css_schedules')) this.set('schedules', [
+      {id:1,subject:'CS101',instructor:'I001',classroom:'R101',day:'Monday',start:'08:00',end:'10:00',section:'A',semester:1,schoolyear:'2025-2026'},
+    ]);
+    if(!localStorage.getItem('css_settings')) this.set('settings', {school:'University of Example',semester:'1st',year:'2025-2026'});
+  }
+};
+DB.init();
+
+// ============================================================
+// GLOBALS
+// ============================================================
+let currentUser = null;
+let currentPage = 'dashboard';
+
+// ============================================================
+// AUTH
+// ============================================================
+function handleLogin(){
+  const u=document.getElementById('loginUser').value.trim();
+  const p=document.getElementById('loginPass').value.trim();
+  if(!u||!p) return Swal.fire('Error','Please fill all fields','error');
+  const users=DB.get('users');
+  const found=users.find(x=>x.username===u && x.password===p);
+  if(!found) return Swal.fire('Invalid','Username or password incorrect','error');
+  currentUser=found;
+  document.getElementById('authPage').style.display='none';
+  renderPage('dashboard');
+  Swal.fire({title:'Welcome '+found.name,icon:'success',timer:1200,showConfirmButton:false});
+}
+function handleSignup(){
+  const name=document.getElementById('signupName').value.trim();
+  const user=document.getElementById('signupUser').value.trim();
+  const email=document.getElementById('signupEmail').value.trim();
+  const phone=document.getElementById('signupPhone').value.trim();
+  const pass=document.getElementById('signupPass').value;
+  const confirm=document.getElementById('signupConfirm').value;
+  const role=document.getElementById('signupRole').value;
+  if(!name||!user||!email||!phone||!pass||!confirm) return Swal.fire('Error','All fields required','error');
+  if(pass!==confirm) return Swal.fire('Error','Passwords do not match','error');
+  if(pass.length<6) return Swal.fire('Error','Password must be at least 6 characters','error');
+  const users=DB.get('users');
+  if(users.find(x=>x.username===user)) return Swal.fire('Error','Username already taken','error');
+  users.push({id:users.length+1,username:user,password:pass,role,name,email,phone});
+  DB.set('users',users);
+  Swal.fire('Success','Account created! Please login.','success');
+  showLogin();
+}
+function showSignup(){ document.getElementById('loginForm').style.display='none'; document.getElementById('signupForm').style.display='block'; }
+function showLogin(){ document.getElementById('loginForm').style.display='block'; document.getElementById('signupForm').style.display='none'; }
+document.getElementById('logoutBtn').addEventListener('click', ()=>{
+  Swal.fire({title:'Logout?',icon:'question',showCancelButton:true}).then(res=>{
+    if(res.isConfirmed){ currentUser=null; document.getElementById('authPage').style.display='flex'; }
+  });
+});
+
+// ============================================================
+// NAVIGATION
+// ============================================================
+document.querySelectorAll('.nav-item[data-page]').forEach(el=>{
+  el.addEventListener('click', ()=>{
+    const page=el.dataset.page;
+    if(!currentUser) return;
+    document.querySelectorAll('.nav-item').forEach(x=>x.classList.remove('active'));
+    el.classList.add('active');
+    renderPage(page);
+  });
+});
+
+function renderPage(page){
+  currentPage=page;
+  document.getElementById('pageTitle').innerText=page.charAt(0).toUpperCase()+page.slice(1);
+  const container=document.getElementById('pageContainer');
+  switch(page){
+    case 'dashboard': container.innerHTML=renderDashboard(); break;
+    case 'students': container.innerHTML=renderStudents(); break;
+    case 'instructors': container.innerHTML=renderInstructors(); break;
+    case 'subjects': container.innerHTML=renderSubjects(); break;
+    case 'classrooms': container.innerHTML=renderClassrooms(); break;
+    case 'schedules': container.innerHTML=renderSchedules(); break;
+    case 'conflicts': container.innerHTML=renderConflicts(); break;
+    case 'reports': container.innerHTML=renderReports(); break;
+    case 'users': container.innerHTML=renderUsers(); break;
+    case 'profile': container.innerHTML=renderProfile(); break;
+    default: container.innerHTML='<h2>Page not found</h2>';
+  }
+  // re-attach event listeners for CRUD
+  attachEvents();
+}
+
+// ============================================================
+// DASHBOARD
+// ============================================================
+function renderDashboard(){
+  const students=DB.get('students'), instructors=DB.get('instructors'), subjects=DB.get('subjects');
+  const classrooms=DB.get('classrooms'), schedules=DB.get('schedules'), users=DB.get('users');
+  const conflicts = detectConflicts();
+  return `
+    <div class="grid-4">
+      <div class="stat-card"><div class="icon"><i class="fas fa-user-graduate fa-2x"></i></div><div class="info"><h4>Students</h4><h2>${students.length}</h2></div></div>
+      <div class="stat-card"><div class="icon"><i class="fas fa-chalkboard-teacher fa-2x"></i></div><div class="info"><h4>Instructors</h4><h2>${instructors.length}</h2></div></div>
+      <div class="stat-card"><div class="icon"><i class="fas fa-book fa-2x"></i></div><div class="info"><h4>Subjects</h4><h2>${subjects.length}</h2></div></div>
+      <div class="stat-card"><div class="icon"><i class="fas fa-door-open fa-2x"></i></div><div class="info"><h4>Classrooms</h4><h2>${classrooms.length}</h2></div></div>
+      <div class="stat-card"><div class="icon"><i class="fas fa-clock fa-2x"></i></div><div class="info"><h4>Schedules</h4><h2>${schedules.length}</h2></div></div>
+      <div class="stat-card"><div class="icon"><i class="fas fa-exclamation-triangle fa-2x"></i></div><div class="info"><h4>Conflicts</h4><h2>${conflicts.length}</h2></div></div>
+    </div>
+    <div class="card"><h4>Weekly class distribution</h4><div style="height:200px;"><canvas id="chartDash"></canvas></div></div>
+  `;
+}
+
+// ============================================================
+// CRUD HELPERS
+// ============================================================
+function attachEvents(){
+  // generic delete with confirmation
+  document.querySelectorAll('.delete-btn').forEach(btn=>{
+    btn.addEventListener('click', function(e){
+      const id=this.dataset.id, collection=this.dataset.collection;
+      Swal.fire({title:'Delete?',text:'This action is irreversible',icon:'warning',showCancelButton:true}).then(res=>{
+        if(res.isConfirmed){
+          let data=DB.get(collection);
+          data=data.filter(x=>x.id!=id && x.id!==id);
+          DB.set(collection,data);
+          renderPage(currentPage);
+          Swal.fire('Deleted','Record removed','success');
+        }
+      });
+    });
+  });
+  // add/edit forms
+  document.querySelectorAll('.add-form').forEach(form=>{
+    form.addEventListener('submit', function(e){
+      e.preventDefault();
+      const data=DB.get(this.dataset.collection);
+      const obj={};
+      new FormData(this).forEach((val,key)=>obj[key]=val);
+      obj.id = data.length+1;
+      data.push(obj);
+      DB.set(this.dataset.collection,data);
+      renderPage(currentPage);
+      Swal.fire('Added','Record created','success');
+    });
+  });
+}
+
+// ============================================================
+// CONFLICT DETECTION
+// ============================================================
+function detectConflicts(){
+  const schedules=DB.get('schedules');
+  const conflicts=[];
+  for(let i=0;i<schedules.length;i++){
+    for(let j=i+1;j<schedules.length;j++){
+      const a=schedules[i], b=schedules[j];
+      if(a.day===b.day && a.start<b.end && b.start<a.end){
+        if(a.instructor===b.instructor) conflicts.push(`Instructor conflict: ${a.instructor} on ${a.day}`);
+        if(a.classroom===b.classroom) conflicts.push(`Classroom conflict: ${a.classroom} on ${a.day}`);
+        if(a.subject===b.subject && a.section!==b.section) conflicts.push(`Subject overlap: ${a.subject}`);
+      }
+    }
+  }
+  return conflicts;
+}
+
+// ============================================================
+// RENDER FUNCTIONS (students, instructors, subjects, classrooms, schedules, conflicts, reports, users, profile)
+// ============================================================
+function renderStudents(){
+  const data=DB.get('students');
+  return `<div class="flex-between"><h3>Student Management</h3><button class="btn" onclick="showAddForm('students')"><i class="fas fa-plus"></i> Add</button></div>
+  <div class="table-wrap"><table><tr><th>ID</th><th>Name</th><th>Course</th><th>Year</th><th>Section</th><th>Status</th><th>Actions</th></tr>
+  ${data.map(s=>`<tr><td>${s.id}</td><td>${s.name}</td><td>${s.course}</td><td>${s.year}</td><td>${s.section}</td><td><span class="badge">${s.status}</span></td>
+  <td><button class="btn btn-sm btn-outline"><i class="fas fa-edit"></i></button> <button class="btn btn-sm btn-danger delete-btn" data-id="${s.id}" data-collection="students"><i class="fas fa-trash"></i></button></td></tr>`).join('')}</table></div>`;
+}
+function renderInstructors(){
+  const data=DB.get('instructors');
+  return `<div class="flex-between"><h3>Instructor Management</h3><button class="btn" onclick="showAddForm('instructors')"><i class="fas fa-plus"></i> Add</button></div>
+  <div class="table-wrap"><table><tr><th>ID</th><th>Name</th><th>Department</th><th>Specialization</th><th>Status</th><th>Actions</th></tr>
+  ${data.map(s=>`<tr><td>${s.id}</td><td>${s.name}</td><td>${s.dept}</td><td>${s.specialization}</td><td><span class="badge">${s.status}</span></td>
+  <td><button class="btn btn-sm btn-outline"><i class="fas fa-edit"></i></button> <button class="btn btn-sm btn-danger delete-btn" data-id="${s.id}" data-collection="instructors"><i class="fas fa-trash"></i></button></td></tr>`).join('')}</table></div>`;
+}
+function renderSubjects(){
+  const data=DB.get('subjects');
+  return `<div class="flex-between"><h3>Subject Management</h3><button class="btn" onclick="showAddForm('subjects')"><i class="fas fa-plus"></i> Add</button></div>
+  <div class="table-wrap"><table><tr><th>Code</th><th>Name</th><th>Units</th><th>Dept</th><th>Year</th><th>Semester</th><th>Actions</th></tr>
+  ${data.map(s=>`<tr><td>${s.code}</td><td>${s.name}</td><td>${s.units}</td><td>${s.dept}</td><td>${s.year}</td><td>${s.semester}</td>
+  <td><button class="btn btn-sm btn-outline"><i class="fas fa-edit"></i></button> <button class="btn btn-sm btn-danger delete-btn" data-id="${s.id}" data-collection="subjects"><i class="fas fa-trash"></i></button></td></tr>`).join('')}</table></div>`;
+}
+function renderClassrooms(){
+  const data=DB.get('classrooms');
+  return `<div class="flex-between"><h3>Classroom Management</h3><button class="btn" onclick="showAddForm('classrooms')"><i class="fas fa-plus"></i> Add</button></div>
+  <div class="table-wrap"><table><tr><th>Room</th><th>Building</th><th>Capacity</th><th>Type</th><th>Availability</th><th>Actions</th></tr>
+  ${data.map(s=>`<tr><td>${s.number}</td><td>${s.building}</td><td>${s.capacity}</td><td>${s.type}</td><td><span class="badge">${s.availability}</span></td>
+  <td><button class="btn btn-sm btn-outline"><i class="fas fa-edit"></i></button> <button class="btn btn-sm btn-danger delete-btn" data-id="${s.id}" data-collection="classrooms"><i class="fas fa-trash"></i></button></td></tr>`).join('')}</table></div>`;
+}
+function renderSchedules(){
+  const data=DB.get('schedules');
+  return `<div class="flex-between"><h3>Schedule Management</h3><button class="btn" onclick="showAddForm('schedules')"><i class="fas fa-plus"></i> Add</button></div>
+  <div class="table-wrap"><table><tr><th>Subject</th><th>Instructor</th><th>Room</th><th>Day</th><th>Start</th><th>End</th><th>Section</th><th>Actions</th></tr>
+  ${data.map(s=>`<tr><td>${s.subject}</td><td>${s.instructor}</td><td>${s.classroom}</td><td>${s.day}</td><td>${s.start}</td><td>${s.end}</td><td>${s.section}</td>
+  <td><button class="btn btn-sm btn-outline"><i class="fas fa-edit"></i></button> <button class="btn btn-sm btn-danger delete-btn" data-id="${s.id}" data-collection="schedules"><i class="fas fa-trash"></i></button></td></tr>`).join('')}</table></div>`;
+}
+function renderConflicts(){
+  const conflicts=detectConflicts();
+  return `<h3>Conflict Detection</h3><div class="card">${conflicts.length?conflicts.map(c=>`<div class="flex" style="background:#fee2e2;padding:10px;border-radius:8px;margin:6px 0;"><i class="fas fa-exclamation-circle" style="color:#b91c1c;"></i> ${c}</div>`).join(''):'<div class="flex"><i class="fas fa-check-circle" style="color:#0b7e4b;"></i> No conflicts detected</div>'}</div>`;
+}
+function renderReports(){
+  return `<h3>Reports</h3><div class="card"><p>Generate and export reports (PDF/Excel/CSV) – placeholder</p><div class="flex"><button class="btn"><i class="fas fa-file-pdf"></i> PDF</button><button class="btn"><i class="fas fa-file-excel"></i> Excel</button><button class="btn"><i class="fas fa-file-csv"></i> CSV</button></div></div>`;
+}
+function renderUsers(){
+  const data=DB.get('users');
+  return `<h3>User Management</h3><div class="table-wrap"><table><tr><th>ID</th><th>Username</th><th>Role</th><th>Name</th><th>Actions</th></tr>
+  ${data.map(u=>`<tr><td>${u.id}</td><td>${u.username}</td><td>${u.role}</td><td>${u.name}</td><td><button class="btn btn-sm btn-outline"><i class="fas fa-edit"></i></button></td></tr>`).join('')}</table></div>`;
+}
+function renderProfile(){
+  return `<h3>My Profile</h3><div class="card"><p><i class="fas fa-user"></i> ${currentUser?.name||'User'}</p><p><i class="fas fa-envelope"></i> ${currentUser?.email||'email@edu.ph'}</p><p><i class="fas fa-phone"></i> ${currentUser?.phone||'09123456789'}</p><button class="btn" onclick="Swal.fire('Update','Profile updated','success')">Update Profile</button></div>`;
+}
+
+// ============================================================
+// ADD FORM (simple modal via prompt)
+// ============================================================
+window.showAddForm = function(collection){
+  const fields = {
+    students: 'id,name,course,year,section,email,phone,status',
+    instructors: 'id,name,dept,specialization,email,phone,status',
+    subjects: 'code,name,units,dept,year,semester,description',
+    classrooms: 'number,building,capacity,type,availability',
+    schedules: 'subject,instructor,classroom,day,start,end,section,semester,schoolyear'
+  };
+  const cols=fields[collection]?.split(',')||[];
+  let html = `<div style="display:grid;gap:8px;">`;
+  cols.forEach(col=>{
+    html+=`<label>${col}</label><input class="form-input" name="${col}" placeholder="${col}" style="padding:8px;border-radius:8px;border:1px solid #ddd;">`;
+  });
+  html+=`<button class="btn" id="formSubmitBtn">Save</button></div>`;
+  Swal.fire({
+    title:`Add ${collection.slice(0,-1)}`,
+    html:html,
+    showConfirmButton:false,
+    didOpen:()=>{
+      document.getElementById('formSubmitBtn').addEventListener('click',function(){
+        const inputs=document.querySelectorAll('.form-input');
+        const obj={};
+        inputs.forEach(inp=>obj[inp.name]=inp.value);
+        const data=DB.get(collection);
+        obj.id = data.length+1;
+        data.push(obj);
+        DB.set(collection,data);
+        Swal.close();
+        renderPage(currentPage);
+        Swal.fire('Added','Record created','success');
+      });
+    }
+  });
+};
+
+// ============================================================
+// INIT
+// ============================================================
+// check if user already logged in? we start with auth page.
+document.getElementById('authPage').style.display='flex';
+// render dashboard if logged in (but we start with auth)
+// after login, renderPage called.
+
+// small chart render after dashboard
+setTimeout(()=>{
+  const ctx=document.getElementById('chartDash');
+  if(ctx) new Chart(ctx,{type:'bar',data:{labels:['Mon','Tue','Wed','Thu','Fri'],datasets:[{label:'Classes',data:[5,7,4,6,3],backgroundColor:'#1e3a8a'}]}});
+},300);
+
+</script>
+</body>
+</html>
